@@ -1,0 +1,89 @@
+name: Sync Google Play games
+
+on:
+  schedule:
+    - cron: '17 0 * * *' # 08:17 in Beijing (UTC+8)
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/sync-google-play.yml'
+      - 'tools/sync_google_play.py'
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sync-google-play
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+
+      - name: Refresh active listings
+        id: refresh
+        run: |
+          # A partial failure leaves the affected game untouched. Publish the others.
+          status=0
+          python3 tools/sync_google_play.py || status=$?
+          if [[ $status != 0 && $status != 3 ]]; then exit "$status"; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Commit changed names and icons
+        id: update
+        run: |
+          git add -- index.html 'assets/GameIcon/*.webp'
+          if git diff --cached --quiet; then
+            echo "Google Play listings are unchanged." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
+          git commit -m "Sync Google Play names and icons"
+          git push origin HEAD:master
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish changes to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.update.outputs.changed }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          published() {
+            curl -fsS --max-time 15 "https://simplefun.site/?release=$sha&check=$1" | cmp -s index.html -
+          }
+
+          # A prior run can fail between push and publication. Retry only if still stale.
+          if [[ "$CHANGED" != true ]]; then
+            if [[ "$(git log -1 --format=%s)" != "Sync Google Play names and icons" ]]; then exit 0; fi
+            curl -fsS --retry 2 --max-time 15 "https://simplefun.site/?release=$sha&check=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/published.html"
+            if cmp -s index.html "$RUNNER_TEMP/published.html"; then exit 0; fi
+          fi
+
+          # A push using GITHUB_TOKEN does not trigger a branch-based Pages build.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for attempt in {1..24}; do
+            sleep 10
+            if published "$GITHUB_RUN_ID-$attempt"; then
+              echo "Published $sha to https://simplefun.site/" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::The updated homepage is not live yet. Re-run to retry publication."
+          exit 1
+
+      - name: Report unavailable listings
+        if: steps.refresh.outputs.status == '3'
+        run: |
+          echo "::error::Some listings could not be refreshed. Their last good versions were preserved."
+          exit 1
