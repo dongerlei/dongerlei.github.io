@@ -82,6 +82,31 @@ jobs:
           echo "::error::The updated homepage is not live yet. Re-run to retry publication."
           exit 1
 
+      - name: Audit published games once a month
+        shell: bash
+        env:
+          TZ: Asia/Shanghai
+        run: |
+          month=$(date +%Y-%m)
+          report=".github/reports/google-play/$month.md"
+          if [[ -f "$report" ]]; then
+            echo "Monthly audit already recorded for $month." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Record per-game issues too. A failed homepage fetch is retried next run.
+          mkdir -p .github/reports/google-play
+          status=0
+          python3 -B tools/audit_google_play.py > "$report" || status=$?
+          if [[ $status != 0 && $status != 3 ]]; then exit "$status"; fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          git add -- "$report"
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Audit deployed Google Play listings for $month" -- "$report"
+          git push origin HEAD:master
+          exit "$status"
+
       - name: Report unavailable listings
         if: steps.refresh.outputs.status == '3'
         run: |
