@@ -1,20 +1,26 @@
-"""Run python3 tools/sync_google_play.py to refresh linked games before publishing."""
+"""Discover the developer's games and refresh every card, including disabled ones."""
 
 import json
 import re
 import sys
 import time
 from hashlib import sha256
-from html import escape
+from html import escape, unescape
+from html.parser import HTMLParser
 from http.client import IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "index.html"
 PLAY = "https://play.google.com/store/apps/details?id="
+DEVELOPER = "5419752395593458363"
+CATALOG = f"https://play.google.com/store/apps/dev?id={DEVELOPER}&hl=en&gl=US"
+PACKAGE = r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+"
+START = "                <!-- games:start -->\n"
+END = "                <!-- games:end -->"
 PARTIAL_FAILURE = 3  # The workflow can still publish other valid listings.
 
 
@@ -51,15 +57,101 @@ def image_content(icon):
     return chunks
 
 
+class Unavailable(Exception):
+    """The detail page explicitly indicates that the game is unavailable."""
+
+
+class OutsideCatalog(ValueError):
+    """An app that is not a released game from this publisher."""
+
+
+def play_id(href, path):
+    url = urlsplit(urljoin("https://play.google.com/", href))
+    if url.scheme == "https" and url.netloc == "play.google.com" and url.path == path:
+        ids = parse_qs(url.query).get("id", [])
+        if len(ids) == 1:
+            return ids[0]
+    return None
+
+
+class PlayPage(HTMLParser):
+    """Read real store links, ignoring scripts and embedded recommendations."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.canonical = None
+        self.packages = {}
+        self.seen_heading = False
+        self.after_heading = False
+        self.publisher = None
+        self.feed(page)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "h1" and not self.seen_heading:
+            self.seen_heading = True
+            self.after_heading = True
+        if tag not in ("a", "link"):
+            return
+        attrs = dict(attrs)
+        href = attrs.get("href")
+        if not href:
+            return
+        if tag == "link":
+            if attrs.get("rel") == "canonical":
+                self.canonical = play_id(href, "/store/apps/dev")
+            return
+        # On detail pages the first link below the game name identifies its owner.
+        if self.after_heading:
+            self.publisher = play_id(href, "/store/apps/dev")
+            self.after_heading = False
+        package = play_id(href, "/store/apps/details")
+        if package and re.fullmatch(PACKAGE, package):
+            self.packages[package] = None
+
+
+def developer_packages():
+    catalog = PlayPage(fetch(CATALOG).decode("utf-8"))
+    if catalog.canonical != DEVELOPER or not catalog.packages:
+        raise ValueError("Missing or unrecognized Google Play developer catalog")
+    return list(catalog.packages)
+
+
 def listing(package):
-    page = fetch(f"{PLAY}{package}&hl=en&gl=US").decode("utf-8")
+    # An icon CDN error must never be mistaken for a delisted game.
+    try:
+        page = fetch(f"{PLAY}{package}&hl=en&gl=US").decode("utf-8")
+    except HTTPError as error:
+        if error.code in (404, 410):
+            raise Unavailable(f"HTTP {error.code}") from error
+        raise
+    publisher = PlayPage(page).publisher
+    if not publisher:
+        raise ValueError("Cannot verify developer")
+    if publisher != DEVELOPER:
+        raise OutsideCatalog("Different developer")
     for block in re.findall(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
         app = json.loads(block)
         if not isinstance(app, dict) or app.get("@type") != "SoftwareApplication":
             continue
-        if parse_qs(urlsplit(app["url"]).query).get("id") != [package]:
+        details = urlsplit(app["url"])
+        if (details.scheme != "https" or details.netloc != "play.google.com"
+                or not re.fullmatch(r"/store/apps/details(?:/[^/]*)?", details.path)
+                or parse_qs(details.query).get("id") != [package]):
             continue
-        title = app["name"].strip()
+        if not app["applicationCategory"].startswith("GAME_"):
+            raise OutsideCatalog("Not a game")
+        offers = app["offers"]
+        if isinstance(offers, dict):
+            offers = [offers]
+        states = {offer["availability"].rsplit("/", 1)[-1] for offer in offers}
+        if "InStock" not in states:
+            if states and states <= {"Discontinued", "OutOfStock"}:
+                raise Unavailable("No longer in stock")
+            if states and states <= {"PreOrder", "PreSale"}:
+                raise OutsideCatalog("Not released yet")
+            raise ValueError("No confirmed release on Google Play")
+        title = " ".join(app["name"].split())
         url = app["image"]
         if not title or len(title) > 100 or not url.startswith("https://play-lh.googleusercontent.com/"):
             raise ValueError("Missing name or unexpected icon URL")
@@ -68,54 +160,117 @@ def listing(package):
     raise ValueError("No matching Google Play listing")
 
 
-def sync_card(card, package):
-    title, icon = listing(package)
+def save_icon(package, icon):
     src = f"assets/GameIcon/{package}.webp"
     path = ROOT / src
     content = image_content(icon)
     previous = path.read_bytes() if path.exists() else None
     if previous and content == image_content(previous):
         icon = previous
-    # Changing the icon must also refresh browsers that cached its previous URL.
-    version = sha256(icon).hexdigest()[:12]
-    # Keep the title separator off the start of a new line on small screens.
-    heading = escape(title, quote=False).replace(" - ", "&nbsp;- ")
-    fields = [
-        (r'<img src="[^"]*"', f'<img src="{src}?v={version}"'),
-        (r'<h2>.*?</h2>', f'<h2>{heading}</h2>'),
-        (r'aria-label="[^"]*"', f'aria-label="{escape(title)} on Google Play"'),
-    ]
-    for pattern, value in fields:
-        card, count = re.subn(pattern, lambda _: value, card)
-        if count != 1:
-            raise ValueError(f"Unexpected card markup for {package}")
-    if previous != icon:
+    else:
         path.write_bytes(icon)
-    print(f"{package} → {title}")
-    return card
+    return f"{src}?v={sha256(icon).hexdigest()[:12]}"
+
+
+CARD = re.compile(
+    rf'<article class="game-card ([\w-]+)" data-package="({PACKAGE})">.*?</article>', re.S
+)
+
+
+def cards(page):
+    """Use the package as a persistent key, independently of the download link."""
+    if page.count(START) != 1 or page.count(END) != 1:
+        raise ValueError("Expected a single managed games section")
+    section, separator, _ = page.split(START)[1].partition(END)
+    if not separator:
+        raise ValueError("Invalid games section boundaries")
+    result = {}
+    for match in CARD.finditer(section):
+        package = match[2]
+        if package in result:
+            raise ValueError(f"Duplicate package: {package}")
+        result[package] = match[0]
+    if not result or CARD.sub("", section).strip():
+        raise ValueError("Unrecognized game cards, refusing to overwrite")
+    return result
+
+
+def field(pattern, card):
+    matches = re.findall(pattern, card)
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one match for {pattern}")
+    return unescape(matches[0])
+
+
+def title(card):
+    return " ".join(field(r"<h2>([^<]+)</h2>", card).split())
+
+
+def source(card):
+    return field(r'<img src="(assets/GameIcon/[\w.-]+(?:\?v=[a-f0-9]+)?)"', card)
+
+
+def render(package, theme, name, src, available):
+    heading = escape(name, quote=False).replace(" - ", "&nbsp;- ")
+    if available:
+        control = (f'<a class="store" href="{PLAY}{package}"\n'
+                   f'                       aria-label="{escape(name)} on Google Play">Google Play</a>')
+    else:
+        control = ('<button class="store" type="button" disabled\n'
+                   f'                            aria-label="{escape(name)} is unavailable on Google Play">Unavailable</button>')
+    return f'''<article class="game-card {theme}" data-package="{package}">
+                    <div class="art">
+                        <img src="{src}" alt="" width="512" height="512" />
+                    </div>
+                    <h2>{heading}</h2>
+                    {control}
+                </article>'''
+
+
+ERRORS = (OSError, IncompleteRead, ValueError, KeyError, TypeError, AttributeError)
+THEMES = ("water", "ball", "star", "jewel", "wood", "classic")
 
 
 def main():
     original = INDEX.read_text(encoding="utf-8")
-    page = original
+    games = cards(original)
     status = 0
-    active = 0
-    for card in re.findall(r'<!--.*?-->|<article class="game-card [^"]+">.*?</article>', original, re.S):
-        if card.startswith("<!--") or "<button " in card and " disabled" in card:
-            continue
-        link = re.search(r'<a class="store" href="' + re.escape(PLAY) + r'([\w.]+)"', card)
-        if not link:
-            raise ValueError("Unexpected game card without a Google Play link")
-        active += 1
+    try:
+        discovered = developer_packages()
+    except ERRORS as error:
+        print(f"Skipping discovery and removals: {error}", file=sys.stderr)
+        discovered = []
+        status = PARTIAL_FAILURE
+
+    # Preserve the established order and check disabled packages even if Google
+    # hasn't added them back to the developer page yet.
+    for package in dict.fromkeys([*games, *discovered]):
+        previous = games.get(package)
+        theme = CARD.match(previous)[1] if previous else THEMES[len(games) % len(THEMES)]
         try:
-            updated = sync_card(card, link[1])
-        except (OSError, IncompleteRead, ValueError, KeyError, TypeError) as error:
-            print(f"Keeping previous card for {link[1]}: {error}", file=sys.stderr)
+            name, icon = listing(package)
+            src = save_icon(package, icon)
+        except Unavailable as error:
+            if discovered and package not in discovered and previous:
+                games[package] = render(package, theme, title(previous), source(previous), False)
+                print(f"{package} unavailable ({error}), preserving name and icon")
+            elif package in discovered:
+                print(f"Conflicting Play results for {package}: {error}", file=sys.stderr)
+                status = PARTIAL_FAILURE
+            continue
+        except ERRORS as error:
+            if previous is None and isinstance(error, OutsideCatalog):
+                print(f"Ignoring {package}: {error}")
+                continue
+            print(f"Skipping update for {package}: {error}", file=sys.stderr)
             status = PARTIAL_FAILURE
             continue
-        page = page.replace(card, updated, 1)
-    if not active:
-        raise ValueError("No active game cards found")
+        games[package] = render(package, theme, name, src, True)
+        print(f"{package} → {name}")
+
+    ordered = sorted(games.values(), key=lambda card: "<button " in card)
+    section = "\n\n".join("                " + card for card in ordered)
+    page = original.split(START)[0] + START + section + "\n" + END + original.split(END)[1]
     if page != original:
         INDEX.write_text(page, encoding="utf-8")
     return status

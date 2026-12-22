@@ -126,7 +126,7 @@ h1 span::after {
 }
 
 .game-card {
-    --inset: clamp(18px, 1.65vw, 24px);
+    --inset: 16px;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -140,11 +140,13 @@ h1 span::after {
 .ball  { --tint: #ffe0e5; --pattern: url("../assets/balls.svg"); }
 .star  { --tint: #ffedc4; --pattern: url("../assets/stars.svg"); }
 .jewel { --tint: #d0f4ec; --pattern: url("../assets/gems.svg"); }
+.wood  { --tint: #ffe2ca; --pattern: url("../assets/gems.svg"); }
+.classic { --tint: #e6dfff; --pattern: url("../assets/stars.svg"); }
 
 .art {
     display: grid;
     place-items: center;
-    padding-block: 11%;
+    padding-block: 6%;
     border-radius: inherit;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
@@ -152,7 +154,7 @@ h1 span::after {
 }
 
 .art img {
-    width: 54%;
+    width: min(46%, 128px);
     border-radius: 22%;
     box-shadow: 0 3px 5px #1e1a3b1a, 0 10px 18px -4px #1e1a3b3b;
 }
@@ -234,6 +236,14 @@ footer a { padding-block: 12px; font-weight: 750; }
     .game-card:has(a.store:hover) { transform: translateY(-4px); }
 }
 
+/* Balance two rows on desktop while the catalog has five or six games. */
+@media (min-width: 62.5em) {
+    .games:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .intro { padding-block: 36px 32px; }
+}
+
 /* Scale the breakpoints with the reader's preferred font size. */
 @media (max-width: 62.49em) {
     .wrap { max-width: 760px; }
@@ -272,11 +282,11 @@ footer a { padding-block: 12px; font-weight: 750; }
     footer p { text-align: center; }
 }
 
-@media (min-width: 22.5em) and (max-width: 30em) and (max-height: 740px) {
+@media (min-width: 22.5em) and (max-width: 30em) {
     .intro { padding-block: 18px; }
     .game-card { --inset: 10px; }
-    .art { padding-block: 7%; }
-    .art img { width: 48%; }
+    .art { padding-block: 6%; }
+    .art img { width: 45%; }
 }
 
 /* Keep the logo and the contact link together when the text is larger. */

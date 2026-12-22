@@ -5,56 +5,31 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
-from html import escape, unescape
-from http.client import IncompleteRead
+from html import escape
 
-from sync_google_play import INDEX, PARTIAL_FAILURE, PLAY, ROOT, fetch, image_content, listing
+from sync_google_play import (
+    ERRORS, INDEX, PARTIAL_FAILURE, PLAY, ROOT, Unavailable,
+    cards, fetch, image_content, listing, source, title,
+)
 
 SITE = "https://simplefun.site/"
 BEIJING = timezone(timedelta(hours=8))
 
 
-def cards(page):
-    """Identify cards independently of their links so swapped destinations are caught."""
-    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
-    result = {}
-    for key, body in re.findall(r'<article class="game-card ([\w-]+)">(.*?)</article>', page, re.S):
-        if key in result:
-            raise ValueError(f"Duplicate game card: {key}")
-        result[key] = body
-    if not result:
-        raise ValueError("No game cards found")
-    return result
-
-
-def field(pattern, card):
-    matches = re.findall(pattern, card)
-    if len(matches) != 1:
-        raise ValueError(f"Expected exactly one match for {pattern}")
-    return unescape(matches[0])
-
-
-def title(card):
-    return " ".join(field(r"<h2>([^<]+)</h2>", card).split())
-
-
-def source(card):
-    return field(r'<img src="(assets/GameIcon/[\w.-]+(?:\?v=[a-f0-9]+)?)"', card)
-
-
-def audit(expected, live):
+def audit(package, expected, live):
     icon_url = SITE + source(live)
     icon = fetch(icon_url)
-    disabled = re.search(r'<button [^>]*\bdisabled\b[^>]*>', expected)
-    if disabled:
+    try:
+        name, reference = listing(package)
+    except Unavailable:
+        if not re.search(r'<button [^>]*\bdisabled\b[^>]*>', expected):
+            raise ValueError("Store listing is unavailable but download is enabled")
         name = title(expected)
         original = (ROOT / source(expected).split("?")[0]).read_bytes()
         icon_ok = icon == original
         link_ok = bool(re.search(r'<button [^>]*\bdisabled\b[^>]*>', live)) and "<a " not in live
-        target = "保持禁用"
+        target = "商店不可用，已禁用"
     else:
-        package = field(r'<a class="store" href="' + re.escape(PLAY) + r'([\w.]+)"', expected)
-        name, reference = listing(package)
         icon_ok = image_content(icon) == image_content(reference)
         link_ok = re.findall(r'<a [^>]*href="([^"]*)"', live) == [PLAY + package]
         target = f"[Google Play]({PLAY}{package})"
@@ -82,11 +57,11 @@ def main():
     passed = 0
     for key, card in expected.items():
         try:
-            passed += audit(card, live[key])
-        except (OSError, IncompleteRead, ValueError, TypeError, KeyError) as error:
+            passed += audit(key, card, live[key])
+        except ERRORS as error:
             print(f"Unable to audit {key}: {error}", file=sys.stderr)
             print(f"| {key} | 无法完成核对 | 详见运行记录 | 未确认 |")
-    print(f"\n{passed}/{len(expected)} 款通过。已禁用游戏仅与仓库中的名称、图标及禁用状态核对。")
+    print(f"\n{passed}/{len(expected)} 款通过。详情页不可用时，核对官网是否禁用下载并保留仓库中的名称和图标。")
     if os.getenv("GITHUB_RUN_ID"):
         repo = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
         print(f"\n[查看运行记录]({repo}/actions/runs/{os.environ['GITHUB_RUN_ID']})")
