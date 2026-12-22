@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 160">
+  <defs>
+    <linearGradient id="sun" x2=".25" y2="1">
+      <stop stop-color="#ffe77b"/>
+      <stop offset="1" stop-color="#ffba27"/>
+    </linearGradient>
+    <linearGradient id="rose" x2=".6" y2=".9">
+      <stop stop-color="#ffa0ad"/>
+      <stop offset="1" stop-color="#ff638a"/>
+    </linearGradient>
+    <path id="star" d="M50 7Q57-5 65 8L76 29L100 32Q115 35 104 47L87 64L91 88Q93 102 79 95L57 84L35 95Q21 102 23 87L27 64L10 47Q0 35 15 32L39 29Z"/>
+  </defs>
+  <path d="M155 115C185 146 232 157 233 127C234 101 194 116 212 130Q232 143 256 115" fill="none" stroke="#c5bef7" stroke-width="3.2" stroke-dasharray="4 9" stroke-linecap="round"/>
+  <g transform="translate(100 18) rotate(16 57 52)">
+    <use href="#star" x="3" y="8" fill="#ed9235"/>
+    <use href="#star" x="1.5" y="4" fill="#f9a12a"/>
+    <use href="#star" fill="url(#sun)"/>
+    <path d="M46 28 55 11Q57 8 59 11M17 41l12-2" fill="none" stroke="#fff5b8" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(47 97) rotate(-18 18 18)">
+    <rect y="4" width="36" height="36" rx="9" fill="#e54972"/>
+    <rect width="36" height="36" rx="9" fill="url(#rose)"/>
+    <path d="M6 13Q5 5 14 6" stroke="#ffd0d9" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </g>
+  <path d="M218 19Q221 31 230 32Q235 34 230 36Q221 38 218 49Q216 54 214 49Q212 38 202 36Q197 34 202 32Q212 30 214 19Q216 14 218 19Z" fill="#8c79f4"/>
+  <path d="m74 51 11 2m-1-19 8 9" stroke="#4bcbba" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="19" cy="72" r="4.5" fill="#62c7ff"/>
+</svg>

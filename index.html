@@ -2,42 +2,77 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <meta name="description" content="We focus on the production of puzzle games, hope you like it." />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="Explore SimpleFun puzzle games for Android. Sort colors, pop stars, and fit jewel blocks into place." />
         <meta name="author" content="SimpleFun" />
         <meta name="facebook-domain-verification" content="wjqtp9x3mmnniewc5v0u5ldct8m1hv" />
-        <title>SimpleFun</title>
-        <!-- Favicon-->
+        <title>SimpleFun | Puzzle Games</title>
         <link rel="icon" type="image/x-icon" href="assets/Favicon/favicon.ico" />
-        <!-- Core theme CSS (includes Bootstrap)-->
-        <link href="css/styles.css" rel="stylesheet" />
+        <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="stylesheet" href="css/home.css" />
     </head>
     <body>
-        <!-- Navigation-->
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-            <div class="container">
-                <img class="logoImg" src="assets/Favicon/128.png" alt="..." />
-                <a class="navbar-brand" href="#!">SimpleFun</a>
-                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
-                <div class="collapse navbar-collapse" id="navbarResponsive">
-                    <ul class="navbar-nav ml-auto">
-                        <!--<li class="nav-item active">
-                            <a class="nav-link" href="#!">
-                                Home
-                                <span class="sr-only">(current)</span>
-                            </a>
-                        </li>-->
-                        <!--<li class="nav-item"><a class="nav-link" href="#!">About</a></li>
-                        <li class="nav-item"><a class="nav-link" href="#!">Services</a></li>-->
-                        <li class="nav-item"><a class="nav-link" href="mailto:simplefun2026@gmail.com">Contact</a></li>
-                    </ul>
-                </div>
+        <header class="site-header">
+            <div class="wrap">
+                <a class="brand" href="./">
+                    <img src="assets/Favicon/128.png" width="40" height="40" alt="" />
+                    <span>Simple<span>Fun</span></span>
+                </a>
+                <a class="contact" href="mailto:simplefun2026@gmail.com">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                        <rect x="2" y="4.5" width="20" height="15" rx="3" />
+                        <path d="m3 6 7.7 6.2a2.1 2.1 0 0 0 2.6 0L21 6" />
+                    </svg>
+                    Contact
+                </a>
             </div>
-        </nav>
-        <!-- Page Content-->
-        <div class="container">
-            <!-- Page Features-->
-            <div class="row text-center mt-4">
+        </header>
+
+        <main class="wrap">
+            <div class="intro">
+                <h1>Puzzle <span>Games</span></h1>
+                <p>Sort colors, pop stars, and clear the board.</p>
+            </div>
+
+            <div class="games">
+                <article class="game-card water">
+                    <div class="art">
+                        <img src="assets/GameIcon/com.water.sort.color.puzzle.webp" alt="" width="512" height="512" />
+                    </div>
+                    <h2>Water Sort Puzzle: Color Games</h2>
+                    <a class="store" href="https://play.google.com/store/apps/details?id=com.water.sort.color.puzzle"
+                       aria-label="Water Sort Puzzle: Color Games on Google Play">Google Play</a>
+                </article>
+
+                <article class="game-card ball">
+                    <div class="art">
+                        <img src="assets/GameIcon/com.dopuzzlejoy.sortpuzzlecolorball.webp" alt="" width="512" height="512" />
+                    </div>
+                    <h2>Sort Puzzle&nbsp;- Color Ball</h2>
+                    <a class="store" href="https://play.google.com/store/apps/details?id=com.dopuzzlejoy.sortpuzzlecolorball"
+                       aria-label="Sort Puzzle - Color Ball on Google Play">Google Play</a>
+                </article>
+
+                <article class="game-card star">
+                    <div class="art">
+                        <img src="assets/GameIcon/com.dopuzzlejoy.popstar2.webp" alt="" width="512" height="512" />
+                    </div>
+                    <h2>PopStar&nbsp;- Tap &amp; Clear</h2>
+                    <a class="store" href="https://play.google.com/store/apps/details?id=com.dopuzzlejoy.popstar2"
+                       aria-label="PopStar - Tap &amp; Clear on Google Play">Google Play</a>
+                </article>
+
+                <article class="game-card jewel">
+                    <div class="art">
+                        <img src="assets/GameIcon/BlockPuzzle-JewelBlast.png" alt="" width="512" height="512" />
+                    </div>
+                    <h2>Jewel Blast</h2>
+                    <button class="store" type="button" disabled data-package="com.dopuzzlejoy.blockpuzzlejewelblast"
+                            aria-label="Block Puzzle - Jewel Blast is unavailable on Google Play">Unavailable</button>
+                </article>
+            </div>
+
+            <!-- Archived game listings from the previous layout -->
 			    <!-- <div class="col-lg-3 col-md-6 mb-4">
                     <div class="card h-100">
                         <img class="card-img-top" src="assets/GameIcon/BlockPuzzle-JewelBlast.png" alt="..." />
@@ -218,63 +253,14 @@
                         <div class="card-footer"><a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.wood.block.tetris.puzzle.classic.free">Google Play</a></div>
                     </div>
                 </div> -->
-                <div class="col-lg-3 col-md-6 mb-4">
-                    <div class="card h-100">
-                        <img class="card-img-top" src="assets/GameIcon/WaterSortPuzzle.png" alt="..." />
-                        <div class="card-body">
-                            <h4 class="card-title">Water Sort Puzzle: Color Games</h4>
-                            <p class="card-text">Water Sort Puzzle: Color Games is a addictive & Challenging sort puzzle game.</p>
-                        </div>
-                        <div class="card-footer"><a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.water.sort.color.puzzle">Google Play</a></div>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 mb-4">
-                    <div class="card h-100">
-                        <img class="card-img-top" src="assets/GameIcon/SortPuzzle-ColorBall.png" alt="..." />
-                        <div class="card-body">
-                            <h4 class="card-title">Sort Puzzle - Color Ball</h4>
-                            <p class="card-text">Sort balls of the same color.</p>
-                        </div>
-                        <div class="card-footer"><a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.dopuzzlejoy.sortpuzzlecolorball">Google Play</a></div>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 mb-4">
-                    <div class="card h-100">
-                        <img class="card-img-top" src="assets/GameIcon/PopStar2.png" alt="..." />
-                        <div class="card-body">
-                            <h4 class="card-title">PopStar - 消灭星星</h4>
-                            <p class="card-text">动动手指，消灭星星！</p>
-                        </div>
-                        <div class="card-footer"><a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.dopuzzlejoy.popstar2">Google Play</a></div>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 mb-4">
-                    <div class="card h-100">
-                        <img class="card-img-top" src="assets/GameIcon/BlockPuzzle-JewelBlast.png" alt="..." />
-                        <div class="card-body">
-                            <h4 class="card-title">Block Puzzle - Jewel Blast</h4>
-                            <p class="card-text">Block Puzzle - Jewel Blast is a classic jewel style block puzzle game.</p>
-                        </div>
-                        <div class="card-footer"><a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.dopuzzlejoy.blockpuzzlejewelblast">Google Play</a></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Footer-->
-        <footer class="py-5 bg-dark">
-            <div class="container text-center">
-                <p class="mb-2">
-                    <a class="text-white mx-2" href="/PrivacyPolicy">Privacy Policy</a>
-                    <span class="text-white-50">|</span>
-                    <a class="text-white mx-2" href="/TermsOfUse">Terms Of Use</a>
-                </p>
-                <p class="m-0 text-white-50">Copyright © 2021 - 2026 SimpleFun All rights reserved.</p>
-            </div>
+        </main>
+
+        <footer class="wrap">
+            <nav aria-label="Legal">
+                <a href="/PrivacyPolicy">Privacy Policy</a>
+                <a href="/TermsOfUse">Terms of Use</a>
+            </nav>
+            <p>© 2021–2026 SimpleFun. All rights reserved.</p>
         </footer>
-        <!-- Bootstrap core JS-->
-        <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
-        <!-- Core theme JS-->
-        <script src="js/scripts.js"></script>
     </body>
 </html>

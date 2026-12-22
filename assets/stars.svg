@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 210" preserveAspectRatio="none">
+  <defs>
+    <path id="star" d="M0-23Q3-4 18-2Q23 0 18 2Q3 4 0 23Q-3 4-18 2Q-23 0-18-2Q-3-4 0-23"/>
+  </defs>
+  <g fill="#ffcf71">
+    <use href="#star" transform="translate(34 69)"/>
+    <use href="#star" transform="translate(250 146) scale(.76)"/>
+    <use href="#star" transform="translate(220 25) scale(.46)"/>
+    <circle cx="42" cy="152" r="4"/>
+    <circle cx="268" cy="80" r="4.5"/>
+  </g>
+  <g fill="white" opacity=".9">
+    <use href="#star" transform="translate(27 136) scale(.55)"/>
+    <use href="#star" transform="translate(245 58) scale(.8)"/>
+    <use href="#star" transform="translate(50 37) scale(.4)"/>
+    <use href="#star" transform="translate(221 183) scale(.5)"/>
+  </g>
+</svg>
